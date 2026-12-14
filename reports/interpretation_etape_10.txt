@@ -1,0 +1,127 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 10 : TABLE CLIENT RFM
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 10, pourquoi ces choix ont
+ete faits, et comment utiliser la table client RFM.
+
+Les fichiers principaux de cette etape sont :
+- src/build_customer_rfm.py
+- notebooks/04_customer_segmentation.ipynb
+- data/marts/mart_customers_rfm.parquet
+- reports/customer_rfm_report.md
+
+
+1. Objectif de l'etape 10
+-------------------------
+L'objectif est de passer d'une vision commande a une vision client.
+
+Interpretation :
+Jusqu'ici, les analyses etaient surtout centrees sur les commandes, les ventes,
+les produits, les vendeurs et la logistique. Avec la table RFM, on peut
+maintenant identifier les clients a forte valeur, les clients fideles, les
+clients recents et les clients dormants a relancer.
+
+
+2. Granularite retenue
+----------------------
+La table finale a la granularite suivante :
+
+1 ligne = 1 client unique (`customer_unique_id`)
+
+Pourquoi :
+Dans le dataset Olist, `customer_id` correspond au client d'une commande.
+Pour analyser le vrai client dans le temps, il faut utiliser
+`customer_unique_id`.
+
+
+3. Formules RFM
+---------------
+Les formules utilisees sont :
+
+- derniere date d'achat : max(order_purchase_timestamp) par customer_unique_id ;
+- recency : date max du dataset + 1 jour - derniere date d'achat ;
+- frequency : nombre de commandes distinctes par client ;
+- monetary : somme du chiffre d'affaires produit par client.
+
+Les commandes annulees sont exclues pour conserver uniquement l'activite
+commerciale valide.
+
+
+4. Date d'analyse
+-----------------
+La date maximale d'achat dans le dataset est 2018-09-03.
+La date d'analyse RFM est donc :
+
+2018-09-04
+
+Pourquoi :
+On utilise la date max du dataset + 1 jour pour rendre le calcul reproductible.
+Si on utilisait la date du jour, les resultats changeraient a chaque execution.
+
+
+5. Table generee
+----------------
+La table sauvegardee est :
+
+data/marts/mart_customers_rfm.parquet
+
+Elle contient 94 989 clients et 14 colonnes.
+
+Colonnes principales :
+- customer_unique_id ;
+- first_purchase_date ;
+- last_purchase_date ;
+- recency ;
+- frequency ;
+- monetary ;
+- avg_order_value ;
+- customer_state ;
+- customer_city.
+
+
+6. Controles effectues
+----------------------
+Le rapport reports/customer_rfm_report.md verifie que :
+- customer_unique_id est unique ;
+- le nombre de clients est coherent ;
+- le CA total client est coherent avec la table analytique ;
+- la somme des frequences est coherente avec le nombre de commandes ;
+- recency est positive ou nulle ;
+- frequency est positive ;
+- monetary est positif ou nul.
+
+Resultats :
+- clients RFM : 94 989 ;
+- commandes distinctes : 98 205 ;
+- CA total : 13 496 408.43 ;
+- date d'analyse : 2018-09-04.
+
+
+7. Utilisation business
+-----------------------
+La table RFM peut etre utilisee pour :
+- identifier les clients a forte valeur : monetary eleve ;
+- identifier les clients fideles : frequency elevee ;
+- identifier les clients recents : recency faible ;
+- identifier les clients dormants : recency elevee ;
+- preparer des segments marketing pour relance, fidelisation ou offres premium.
+
+
+8. Commandes de reproduction
+----------------------------
+Pour regenerer la table RFM :
+
+source .venv/bin/activate
+python -m src.build_customer_rfm
+
+Pour executer le notebook :
+
+source .venv/bin/activate
+jupyter nbconvert --to notebook --execute --inplace notebooks/04_customer_segmentation.ipynb
+
+
+9. Resultat attendu
+-------------------
+Le resultat attendu est atteint : une table client RFM propre est disponible
+dans data/marts et exploitable pour le marketing et le futur dashboard.

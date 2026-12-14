@@ -1,0 +1,333 @@
+ECOMVISION - INTERPRETATION DES RESULTATS DE L'ETAPE 3
+
+Objectif du fichier
+-------------------
+Ce document sert a comprendre les resultats obtenus dans le notebook
+notebooks/01_data_understanding.ipynb et dans le dictionnaire de donnees.
+
+L'objectif de l'etape 3 n'est pas encore de nettoyer les donnees, mais de
+comprendre ce que contient chaque table, son niveau de detail, ses cles, ses
+valeurs manquantes et les risques avant les jointures.
+
+
+1. Interpretation globale du dataset
+------------------------------------
+Le dataset Olist est une base e-commerce relationnelle. Cela signifie que les
+informations sont reparties dans plusieurs tables :
+
+- une table pour les commandes,
+- une table pour les lignes de commande,
+- une table pour les clients,
+- une table pour les produits,
+- une table pour les vendeurs,
+- une table pour les paiements,
+- une table pour les avis,
+- une table pour la geolocalisation,
+- une table pour traduire les categories produits.
+
+Interpretation :
+Ce dataset ressemble a une vraie base de donnees d'entreprise. Il faut donc
+faire attention aux jointures. Si on joint les tables sans comprendre leur
+granularite, on peut dupliquer artificiellement le chiffre d'affaires ou le
+nombre de commandes.
+
+
+2. Table orders
+---------------
+Resultat observe :
+- 99 441 lignes
+- 8 colonnes
+- 1 ligne represente 1 commande
+- order_id est unique
+- certaines dates de livraison sont manquantes
+
+Interpretation :
+La table orders est la table principale pour suivre le cycle de vie des
+commandes : achat, validation, expedition, livraison et livraison estimee.
+
+Elle permet de repondre a des questions comme :
+- combien de commandes ont ete passees ?
+- quelles commandes ont ete livrees ?
+- quelles commandes sont en retard ?
+- combien de temps prend la livraison ?
+
+Point important :
+Toutes les commandes ne sont pas livrees. Les valeurs manquantes sur
+order_delivered_customer_date ne sont donc pas forcement une erreur. Elles
+peuvent correspondre a des commandes annulees, non livrees, encore en cours ou
+indisponibles.
+
+Conclusion :
+Pour les analyses de delai, il faudra surtout travailler sur les commandes
+livrees. Pour les analyses globales, il faudra choisir clairement quels statuts
+inclure.
+
+
+3. Table order_items
+--------------------
+Resultat observe :
+- 112 650 lignes
+- 7 colonnes
+- 1 ligne represente 1 produit dans une commande
+- une commande peut contenir plusieurs produits
+- pas de valeurs manquantes detectees
+
+Interpretation :
+Cette table est tres importante car elle contient les prix des produits et les
+frais de livraison. C'est la table de reference pour calculer le chiffre
+d'affaires.
+
+Elle permet de repondre a des questions comme :
+- quel est le chiffre d'affaires total ?
+- quels produits se vendent le plus ?
+- quelles categories rapportent le plus ?
+- quels vendeurs generent le plus de ventes ?
+
+Point important :
+Une commande peut avoir plusieurs lignes. Il ne faut donc pas confondre nombre
+de lignes de commande et nombre de commandes.
+
+Conclusion :
+Pour calculer le chiffre d'affaires, on utilisera SUM(price). Pour compter les
+commandes, on utilisera COUNT DISTINCT order_id.
+
+
+4. Table customers
+------------------
+Resultat observe :
+- 99 441 lignes
+- 5 colonnes
+- customer_id est unique
+- 96 096 customer_unique_id differents
+- pas de valeurs manquantes detectees
+
+Interpretation :
+La table customers relie chaque commande a un client et a sa localisation.
+
+La difference entre customer_id et customer_unique_id est tres importante :
+- customer_id identifie un client dans le contexte d'une commande,
+- customer_unique_id identifie le vrai client unique.
+
+Exemple :
+Un meme client peut commander plusieurs fois. Il aura potentiellement plusieurs
+customer_id, mais le meme customer_unique_id.
+
+Conclusion :
+Pour les analyses clients et la segmentation RFM, il faudra utiliser
+customer_unique_id. Sinon, on risque de compter un meme client plusieurs fois.
+
+
+5. Table products
+-----------------
+Resultat observe :
+- 32 951 lignes
+- 9 colonnes
+- product_id est unique
+- 610 produits n'ont pas de categorie
+- 2 produits ont des dimensions ou poids manquants
+
+Interpretation :
+La table products decrit les produits vendus : categorie, poids, dimensions,
+nombre de photos et longueur de description.
+
+Elle permet de repondre a des questions comme :
+- quelles categories vendent le plus ?
+- quels types de produits rapportent le plus ?
+- est-ce que les caracteristiques produit influencent les ventes ?
+
+Point important :
+Certaines categories sont manquantes. Cela signifie qu'une partie des produits
+ne pourra pas etre analysee directement par categorie sans traitement.
+
+Conclusion :
+Pendant le nettoyage, il faudra gerer les categories manquantes, par exemple en
+les gardant dans une categorie "unknown" ou "missing".
+
+
+6. Table sellers
+----------------
+Resultat observe :
+- 3 095 lignes
+- 4 colonnes
+- seller_id est unique
+- pas de valeurs manquantes detectees
+
+Interpretation :
+La table sellers contient les vendeurs de la marketplace et leur localisation.
+
+Elle permet de repondre a des questions comme :
+- quels vendeurs generent le plus de chiffre d'affaires ?
+- quels vendeurs ont les meilleurs avis ?
+- quels vendeurs sont associes a plus de retards ?
+
+Conclusion :
+Cette table sera utile pour construire un classement des vendeurs et detecter
+les vendeurs performants ou a risque.
+
+
+7. Table payments
+-----------------
+Resultat observe :
+- 103 886 lignes
+- 5 colonnes
+- une commande peut avoir plusieurs paiements
+- une commande peut aller jusqu'a 29 lignes de paiement
+- pas de valeurs manquantes detectees
+
+Interpretation :
+La table payments contient les informations de paiement : type de paiement,
+nombre d'echeances et montant paye.
+
+Elle permet de repondre a des questions comme :
+- quels moyens de paiement sont les plus utilises ?
+- quel est le montant total paye ?
+- les clients paient-ils souvent en plusieurs fois ?
+
+Point important :
+Il ne faut pas joindre directement payments avec order_items sans precaution.
+Si une commande a plusieurs paiements et plusieurs produits, une jointure brute
+peut multiplier les lignes.
+
+Conclusion :
+Avant de joindre payments avec les ventes, il faudra agreger les paiements par
+order_id.
+
+
+8. Table reviews
+----------------
+Resultat observe :
+- 99 224 lignes
+- 7 colonnes
+- une commande peut avoir plusieurs avis
+- review_comment_title est souvent vide
+- review_comment_message est souvent vide
+- review_id n'est pas parfaitement unique
+
+Interpretation :
+La table reviews permet d'analyser la satisfaction client avec review_score.
+Les commentaires texte existent, mais ils sont tres souvent absents.
+
+Elle permet de repondre a des questions comme :
+- quelle est la note moyenne ?
+- les retards baissent-ils les notes ?
+- quels vendeurs ou produits sont associes a de mauvaises notes ?
+
+Point important :
+Les commentaires manquants ne bloquent pas l'analyse principale, car la note
+review_score est disponible. Par contre, une analyse de texte serait limitee.
+
+Conclusion :
+Pour la satisfaction, on pourra commencer par utiliser review_score. Pour les
+jointures, il faudra verifier si on garde un avis par commande ou si on agrege
+les avis.
+
+
+9. Table geolocation
+--------------------
+Resultat observe :
+- 1 000 163 lignes
+- 5 colonnes
+- 19 015 prefixes postaux uniques
+- beaucoup de lignes dupliquees
+- pas de cle unique simple
+
+Interpretation :
+La table geolocation donne des coordonnees geographiques par prefixe postal.
+Elle peut enrichir les analyses geographiques.
+
+Point important :
+Cette table contient plusieurs lignes pour un meme prefixe postal. Il ne faut
+donc pas la joindre directement aux clients ou vendeurs sans aggregation.
+
+Conclusion :
+Avant utilisation, il faudra creer une version agregee par prefixe postal, par
+exemple avec la latitude et longitude moyennes.
+
+
+10. Table category_translation
+------------------------------
+Resultat observe :
+- 71 lignes
+- 2 colonnes
+- pas de valeurs manquantes
+- 71 categories traduites
+- les produits contiennent 73 categories observees
+
+Interpretation :
+Cette table sert a traduire les categories produits du portugais vers l'anglais.
+
+Point important :
+Toutes les categories presentes dans products ne sont pas forcement traduites.
+Il faudra donc accepter que certaines categories restent sans traduction.
+
+Conclusion :
+Cette table sera jointe a products pour rendre les analyses de categories plus
+lisibles.
+
+
+11. Interpretation des valeurs manquantes
+-----------------------------------------
+Les valeurs manquantes ne signifient pas toujours que la donnee est mauvaise.
+Il faut interpreter selon le contexte.
+
+Exemples :
+- une date de livraison manquante peut indiquer une commande non livree,
+- un commentaire d'avis manquant peut simplement indiquer que le client a donne
+  une note sans commentaire,
+- une categorie produit manquante est un vrai probleme pour l'analyse produit.
+
+Conclusion :
+Pendant l'etape de nettoyage, chaque valeur manquante devra etre traitee selon
+son sens business.
+
+
+12. Interpretation des cles et granularites
+-------------------------------------------
+La granularite signifie ce que represente une ligne.
+
+Exemples :
+- orders : 1 ligne = 1 commande
+- order_items : 1 ligne = 1 produit dans une commande
+- payments : 1 ligne = 1 paiement
+- reviews : 1 ligne = 1 avis
+
+Interpretation :
+Si deux tables n'ont pas la meme granularite, une jointure peut creer des
+doublons artificiels.
+
+Exemple :
+Si une commande contient 3 produits et 2 paiements, une jointure directe entre
+order_items et payments peut produire 6 lignes. Le chiffre d'affaires peut alors
+etre faux si on somme les prix apres cette jointure.
+
+Conclusion :
+Il faut toujours verifier le niveau de detail avant de faire une jointure.
+
+
+13. Risques principaux identifies
+---------------------------------
+Les risques principaux sont :
+
+1. Dupliquer le chiffre d'affaires en joignant mal les tables.
+2. Compter les lignes de produits au lieu des commandes.
+3. Compter customer_id au lieu de customer_unique_id pour les clients.
+4. Joindre geolocation sans aggregation.
+5. Ignorer les commandes non livrees dans les analyses de delai.
+6. Utiliser les commentaires clients alors qu'ils sont tres souvent vides.
+
+
+14. Ce qu'on doit retenir pour la suite
+---------------------------------------
+Pour la suite du projet :
+
+- order_items sera la base principale des analyses de ventes.
+- orders sera essentielle pour les dates, les statuts et les delais.
+- customers permettra la segmentation client avec customer_unique_id.
+- products et category_translation permettront les analyses par categorie.
+- sellers permettra les analyses de performance vendeur.
+- payments devra etre agregee avant jointure.
+- reviews devra etre controlee ou agregee avant jointure.
+- geolocation devra etre agregee avant jointure.
+
+Cette comprehension est indispensable avant l'etape 4 et surtout avant le
+nettoyage et la creation des tables analytiques.

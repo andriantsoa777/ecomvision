@@ -1,0 +1,384 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 5 : NETTOYAGE DES DONNEES
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 5, pourquoi ces choix ont
+ete faits, et comment interpreter les resultats obtenus.
+
+Les fichiers principaux de cette etape sont :
+- src/clean_data.py
+- notebooks/02_cleaning.ipynb
+- reports/cleaning_quality_report.md
+- data/processed/*.parquet
+
+
+1. Objectif de l'etape 5
+------------------------
+L'objectif de l'etape 5 est de transformer les fichiers CSV bruts en tables plus
+propres, mieux typees et plus fiables pour les analyses suivantes.
+
+Les CSV dans data/raw ne sont pas modifies. Ils restent la source originale.
+Les resultats du nettoyage sont sauvegardes dans data/processed au format
+Parquet.
+
+Interpretation :
+On garde toujours une version brute intacte pour pouvoir revenir en arriere si
+necessaire. Les fichiers Parquet sont plus rapides a lire et plus pratiques pour
+la suite du projet.
+
+
+2. Creation de src/clean_data.py
+--------------------------------
+Ce qui a ete fait :
+Un script reutilisable src/clean_data.py a ete cree.
+
+Il contient des fonctions de nettoyage separees :
+- clean_orders()
+- clean_order_items()
+- clean_customers()
+- clean_products()
+- clean_sellers()
+- clean_payments()
+- clean_reviews()
+- clean_geolocation()
+- clean_category_translation()
+- clean_all_tables()
+
+Pourquoi :
+Le but est d'eviter de faire tout le nettoyage uniquement dans un notebook.
+Avec un script, le nettoyage devient reutilisable, testable et plus
+professionnel.
+
+Interpretation :
+Si on doit relancer le projet demain, il suffit d'executer :
+
+python -m src.clean_data
+
+Le pipeline de nettoyage se relance automatiquement.
+
+
+3. Conversion des dates
+-----------------------
+Ce qui a ete fait :
+Les colonnes de dates ont ete converties en datetime.
+
+Dans orders :
+- order_purchase_timestamp
+- order_approved_at
+- order_delivered_carrier_date
+- order_delivered_customer_date
+- order_estimated_delivery_date
+
+Dans order_items :
+- shipping_limit_date
+
+Dans reviews :
+- review_creation_date
+- review_answer_timestamp
+
+Pourquoi :
+Dans les CSV, les dates sont lues comme du texte. Pour calculer des delais, des
+mois, des retards ou des evolutions dans le temps, il faut les convertir en vrai
+type datetime.
+
+Interpretation :
+Apres cette conversion, on peut calculer correctement :
+- le mois d'achat,
+- le nombre de jours de livraison,
+- le nombre de jours de retard,
+- les analyses temporelles.
+
+
+4. Colonnes creees dans orders
+------------------------------
+Ce qui a ete fait :
+Quatre colonnes utiles ont ete ajoutees a la table orders :
+
+- purchase_month
+- delivery_days
+- delivery_delay_days
+- delivered_late
+
+Pourquoi :
+Ces colonnes seront utiles pour les KPI et pour l'analyse logistique.
+
+Interpretation des colonnes :
+
+purchase_month :
+Mois de l'achat au format AAAA-MM.
+Exemple : 2018-07.
+Cette colonne servira a analyser le chiffre d'affaires par mois.
+
+delivery_days :
+Nombre de jours entre la date d'achat et la date de livraison client.
+Cette colonne mesure le delai reel de livraison.
+
+delivery_delay_days :
+Difference entre la date de livraison reelle et la date de livraison estimee.
+Si la valeur est positive, la commande est arrivee en retard.
+Si la valeur est negative, la commande est arrivee avant la date estimee.
+
+delivered_late :
+Indique si la commande a ete livree en retard.
+Valeurs possibles :
+- True : livree en retard,
+- False : livree a temps ou en avance,
+- NA : impossible a calculer car la commande n'a pas de date de livraison.
+
+
+5. Nettoyage de order_items
+---------------------------
+Ce qui a ete fait :
+- shipping_limit_date a ete convertie en datetime.
+- Les doublons sur order_id + order_item_id ont ete controles.
+- Les colonnes price et freight_value ont ete controlees comme non negatives.
+
+Pourquoi :
+order_items est la table principale pour calculer le chiffre d'affaires.
+Il faut donc verifier que les prix ne sont pas negatifs et que la granularite
+reste correcte.
+
+Interpretation :
+La table order_items garde 112 650 lignes apres nettoyage.
+Cela signifie qu'aucune ligne produit importante n'a ete supprimee.
+
+Pour le chiffre d'affaires, on utilisera :
+SUM(price)
+
+Pour les frais de livraison, on utilisera :
+SUM(freight_value) ou AVG(freight_value) selon le KPI.
+
+
+6. Nettoyage de customers
+-------------------------
+Ce qui a ete fait :
+- Les doublons sur customer_id ont ete controles.
+- Les villes ont ete standardisees en minuscules.
+- Les etats ont ete standardises en majuscules.
+
+Pourquoi :
+Les analyses geographiques doivent etre coherentes. Si une ville apparait avec
+des variations de casse ou d'espaces, cela peut creer de faux groupes.
+
+Interpretation :
+La table customers garde 99 441 lignes.
+Elle reste au niveau "1 ligne = 1 client de commande".
+
+Pour les analyses de fidelite et RFM, il faudra utiliser customer_unique_id,
+pas seulement customer_id.
+
+
+7. Nettoyage de products
+------------------------
+Ce qui a ete fait :
+- Les colonnes mal orthographiees ont ete renommees :
+  - product_name_lenght devient product_name_length
+  - product_description_lenght devient product_description_length
+- Les categories manquantes ont ete remplacees par unknown.
+- La traduction anglaise des categories a ete ajoutee avec
+  product_category_name_english.
+
+Pourquoi :
+Les noms de colonnes doivent etre plus propres pour faciliter le travail.
+Les categories manquantes ne doivent pas bloquer les analyses par categorie.
+La traduction rend les analyses plus lisibles.
+
+Interpretation :
+Avant nettoyage, 610 produits n'avaient pas de categorie.
+Apres nettoyage, ces categories sont remplacees par unknown.
+
+Cela ne veut pas dire que la categorie est connue. Cela veut dire qu'on rend la
+valeur manquante explicite pour pouvoir l'analyser.
+
+
+8. Nettoyage de sellers
+-----------------------
+Ce qui a ete fait :
+- Les doublons sur seller_id ont ete controles.
+- Les villes vendeurs ont ete standardisees en minuscules.
+- Les etats vendeurs ont ete standardises en majuscules.
+
+Pourquoi :
+Cette table servira a comparer les vendeurs par chiffre d'affaires, retard,
+satisfaction et localisation.
+
+Interpretation :
+La table sellers garde 3 095 lignes.
+Chaque ligne represente un vendeur.
+
+
+9. Nettoyage de payments
+------------------------
+Ce qui a ete fait :
+- Les doublons sur order_id + payment_sequential ont ete controles.
+- payment_type a ete standardise en minuscules.
+- payment_value a ete controle comme non negatif.
+
+Pourquoi :
+Une commande peut avoir plusieurs paiements. Il faut donc garder la granularite
+de paiement sans creer de doublons.
+
+Interpretation :
+La table payments garde 103 886 lignes.
+Elle ne doit pas etre jointe directement a order_items pour calculer le chiffre
+d'affaires, sinon on risque de multiplier les lignes.
+
+Pour la suite, il faudra agreger payments par order_id avant certaines jointures.
+
+
+10. Nettoyage de reviews
+------------------------
+Ce qui a ete fait :
+- Les dates d'avis ont ete converties en datetime.
+- Les commentaires manquants ont ete remplaces par une chaine vide.
+- Une colonne has_review_comment a ete creee.
+
+Pourquoi :
+Les commentaires sont tres souvent absents. Pour eviter des erreurs dans les
+analyses texte ou les filtres, on remplace les valeurs manquantes par une chaine
+vide.
+
+Interpretation :
+has_review_comment indique si un avis contient vraiment un message.
+
+Cela permet de distinguer :
+- les clients qui ont seulement donne une note,
+- les clients qui ont laisse un vrai commentaire.
+
+Pour la satisfaction, la colonne la plus importante reste review_score.
+
+
+11. Nettoyage de geolocation
+----------------------------
+Ce qui a ete fait :
+- Les lignes completement dupliquees ont ete supprimees.
+- Les villes ont ete standardisees en minuscules.
+- Les etats ont ete standardises en majuscules.
+
+Resultat :
+- Avant nettoyage : 1 000 163 lignes
+- Apres nettoyage : 738 332 lignes
+
+Pourquoi :
+La table geolocation contenait beaucoup de doublons exacts.
+Supprimer les doublons exacts reduit le volume sans perdre d'information utile.
+
+Interpretation :
+La table geolocation reste quand meme une table avec plusieurs lignes possibles
+par prefixe postal. Il ne faudra pas la joindre directement aux clients ou aux
+vendeurs.
+
+Pour une jointure future, il faudra probablement l'agreger par
+geolocation_zip_code_prefix.
+
+
+12. Sauvegarde en Parquet
+-------------------------
+Ce qui a ete fait :
+Les tables nettoyees ont ete sauvegardees dans data/processed :
+
+- orders.parquet
+- order_items.parquet
+- customers.parquet
+- products.parquet
+- payments.parquet
+- reviews.parquet
+- sellers.parquet
+- geolocation.parquet
+- category_translation.parquet
+
+Pourquoi :
+Le format Parquet est plus efficace que CSV pour les projets data :
+- lecture plus rapide,
+- types mieux conserves,
+- fichiers souvent plus compacts,
+- compatible avec Pandas, DuckDB et beaucoup d'outils data.
+
+Interpretation :
+A partir de maintenant, les prochaines etapes doivent utiliser data/processed
+quand elles ont besoin de donnees propres.
+
+
+13. Rapport qualite
+-------------------
+Ce qui a ete fait :
+Un rapport a ete cree :
+
+reports/cleaning_quality_report.md
+
+Il contient :
+- les controles de dates,
+- les controles de valeurs non negatives,
+- les controles de cles et granularite,
+- les controles de categories et commentaires,
+- le nombre de lignes avant/apres nettoyage,
+- les valeurs manquantes restantes.
+
+Interpretation :
+Tous les controles principaux sont OK.
+
+Cela veut dire que les tables nettoyees sont assez fiables pour continuer vers
+les analyses et la creation des tables analytiques.
+
+
+14. Valeurs manquantes restantes
+--------------------------------
+Certaines valeurs manquantes restent apres nettoyage.
+
+Exemples :
+- order_delivered_customer_date manque pour 2 965 commandes,
+- order_delivered_carrier_date manque pour 1 783 commandes,
+- order_approved_at manque pour 160 commandes,
+- certaines caracteristiques produits restent manquantes.
+
+Pourquoi on ne remplit pas tout :
+Certaines valeurs manquantes ont un sens business. Par exemple, une commande non
+livree ne doit pas recevoir une fausse date de livraison.
+
+Interpretation :
+Ces valeurs manquantes ne sont pas forcement des erreurs.
+Elles indiquent souvent une situation reelle :
+- commande non livree,
+- commande annulee,
+- information produit absente.
+
+Pour les analyses de delai, il faudra filtrer les commandes qui ont une date de
+livraison client.
+
+
+15. Resultats importants a retenir
+----------------------------------
+Resultats principaux :
+- 9 tables nettoyees ont ete creees.
+- Les dates importantes sont converties.
+- Les colonnes de delai et de retard sont disponibles.
+- Les categories produits manquantes sont explicites avec unknown.
+- Les commentaires d'avis manquants sont geres.
+- Les doublons exacts de geolocation ont ete retires.
+- Les controles qualite principaux sont OK.
+
+Ce que cela permet maintenant :
+- calculer les KPI de ventes,
+- analyser les delais de livraison,
+- analyser les retards,
+- analyser les categories produits,
+- preparer les jointures propres,
+- construire les futures tables analytiques.
+
+
+16. Limites et prudence pour la suite
+------------------------------------
+Le nettoyage ne regle pas encore tout.
+
+Points a surveiller :
+- payments peut avoir plusieurs lignes par commande,
+- reviews peut avoir plusieurs avis par commande,
+- geolocation doit etre agregee avant jointure,
+- les commandes non livrees doivent etre traitees separement,
+- le chiffre d'affaires doit partir de order_items, pas d'une jointure mal
+  controlee.
+
+Interpretation finale :
+L'etape 5 rend les donnees plus propres, mais la vraie modelisation analytique
+viendra ensuite. Il faudra encore construire des tables marts propres pour les
+KPI, le dashboard et les analyses business.

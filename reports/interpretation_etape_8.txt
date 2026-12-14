@@ -1,0 +1,133 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 8 : CALCULER LES KPI PRINCIPAUX
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 8, pourquoi ces choix ont
+ete faits, et comment lire le notebook d'analyse.
+
+Les fichiers principaux de cette etape sont :
+- notebooks/03_sales_analysis.ipynb
+- src/kpis.py
+
+
+1. Objectif de l'etape 8
+------------------------
+L'objectif est de creer les indicateurs qui resument la sante du business
+e-commerce.
+
+Interpretation :
+Cette etape ne consiste pas seulement a afficher des chiffres. Elle sert a
+definir des formules fiables, a les centraliser dans du code reutilisable, puis
+a verifier que les resultats sont coherents entre Pandas et SQL.
+
+
+2. Fonctions creees dans src/kpis.py
+------------------------------------
+Les fonctions principales ajoutees sont :
+- compute_revenue()
+- compute_orders()
+- compute_avg_order_value()
+- compute_late_rate()
+
+Des fonctions complementaires calculent aussi :
+- les KPI globaux ;
+- les KPI mensuels ;
+- les KPI par categorie ;
+- les KPI par etat client ;
+- les KPI par vendeur ;
+- les indicateurs RFM client ;
+- la comparaison Pandas vs SQL.
+
+Interpretation :
+La logique KPI n'est pas enfermee dans le notebook. Elle est dans src/kpis.py,
+ce qui permet de la reutiliser plus tard dans le dashboard ou dans d'autres
+analyses.
+
+
+3. Formules utilisees
+---------------------
+Les formules documentees dans le notebook sont :
+
+- Chiffre d'affaires : sum(item_price)
+- Commandes : count distinct order_id
+- Panier moyen : chiffre d'affaires / commandes
+- Frais de livraison moyens : mean(item_freight_value)
+- Note moyenne : mean(review_score_avg) au niveau commande
+- Taux de retard : commandes livrees en retard / commandes livrees
+- Recency : jours depuis le dernier achat
+- Frequency : nombre de commandes par client
+- Monetary : chiffre d'affaires total par client
+
+Interpretation :
+La granularite est importante. La table analytique est au niveau ligne de
+commande. Pour certains KPI comme la note moyenne ou le taux de retard, on
+repasse au niveau commande pour eviter de compter plusieurs fois les commandes
+multi-produits.
+
+
+4. Notebook cree
+----------------
+Le notebook principal de l'etape est :
+
+notebooks/03_sales_analysis.ipynb
+
+Il contient :
+- le chargement de la table analytique ;
+- un tableau des formules KPI ;
+- les KPI globaux ;
+- les KPI par mois ;
+- les KPI par categorie ;
+- les KPI par etat client ;
+- les KPI par vendeur ;
+- l'analyse RFM ;
+- la comparaison Pandas vs SQL ;
+- une synthese business.
+
+
+5. Comparaison Pandas vs SQL
+----------------------------
+Le notebook compare les resultats Pandas avec les vues SQL DuckDB de
+sql/kpi_queries.sql.
+
+Les controles portent sur :
+- revenue ;
+- orders ;
+- avg_order_value ;
+- avg_review_score ;
+- late_rate.
+
+Interpretation :
+Si la colonne is_coherent vaut True, cela signifie que l'ecart entre Pandas et
+SQL est inferieur a 0.01. C'est une validation importante pour montrer que les
+KPI sont fiables.
+
+
+6. Resultats principaux
+-----------------------
+Les resultats obtenus sont :
+- chiffre d'affaires hors commandes annulees : 13 496 408.43 ;
+- commandes : 98 205 ;
+- panier moyen : 137.43 ;
+- note moyenne : 4.12/5 ;
+- taux de retard : 8.11% ;
+- clients RFM calcules : 94 989.
+
+
+7. Commandes de reproduction
+----------------------------
+Pour executer les KPI SQL :
+
+source .venv/bin/activate
+python -m src.kpis
+
+Pour executer le notebook :
+
+source .venv/bin/activate
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_sales_analysis.ipynb
+
+
+8. Resultat attendu
+-------------------
+Le resultat attendu est atteint : le projet dispose maintenant d'un notebook
+03_sales_analysis.ipynb avec des KPI fiables, des formules explicites, une
+interpretation business et une comparaison Pandas vs SQL.

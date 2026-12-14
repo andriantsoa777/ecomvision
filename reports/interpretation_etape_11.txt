@@ -1,0 +1,119 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 11 : SEGMENTS MARKETING RFM
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 11, pourquoi ces choix ont
+ete faits, et comment lire les segments marketing.
+
+Les fichiers principaux de cette etape sont :
+- src/features.py
+- notebooks/04_customer_segmentation.ipynb
+- data/marts/mart_customers_segments.parquet
+- reports/customer_segments_report.md
+
+
+1. Objectif de l'etape 11
+-------------------------
+L'objectif est de transformer les indicateurs RFM en groupes comprehensibles par
+un responsable marketing.
+
+Interpretation :
+La table RFM donne des chiffres client par client. Les segments transforment ces
+chiffres en groupes actionnables : VIP, fideles, nouveaux, a risque, perdus,
+prometteurs et standards.
+
+
+2. Scores RFM
+-------------
+Trois scores de 1 a 5 sont crees :
+- r_score : score de recence ;
+- f_score : score de frequence ;
+- m_score : score de valeur monetaire.
+
+Point important :
+Pour Recency, plus la valeur est petite, meilleur est le client. Le score est
+donc inverse : un client recent obtient un r_score eleve.
+
+Le rfm_score est la concatenation des trois scores.
+Exemple : 555 signifie tres recent, tres frequent et tres forte valeur.
+
+
+3. Regles de segmentation
+-------------------------
+Les segments crees sont :
+
+- VIP : client recent, au moins 2 commandes, valeur monetaire elevee ;
+- Fideles : au moins 2 commandes, valeur moyenne ;
+- Nouveaux : client recent avec une seule commande ;
+- A risque : achat ancien mais historique interessant ;
+- Perdus : tres ancien achat avec faible historique ;
+- Prometteurs : client recent ou assez recent avec valeur elevee ;
+- Standards : autres clients.
+
+Pourquoi une regle sur frequency >= 2 :
+Dans le dataset Olist, la majorite des clients n'ont qu'une commande. Les scores
+quantiles seuls peuvent donc donner un bon score F a certains clients mono-achat.
+Pour rendre les segments faciles a defendre, VIP et Fideles exigent au moins 2
+commandes reelles.
+
+
+4. Actions recommandees
+-----------------------
+Chaque segment a une action marketing :
+
+- VIP : recompense, acces prioritaire, offre premium ;
+- Fideles : bundles ou offres pour augmenter le panier moyen ;
+- Nouveaux : sequence de bienvenue et incitation au second achat ;
+- A risque : campagne de reactivation personnalisee ;
+- Perdus : derniere offre ou exclusion des campagnes couteuses ;
+- Prometteurs : offre de decouverte et recommandation personnalisee ;
+- Standards : animation marketing standard et suivi de l'evolution RFM.
+
+
+5. Resultats par segment
+------------------------
+La table segmentee contient 94 989 clients.
+
+Synthese :
+- Nouveaux : 36 762 clients, 38.24% du CA ;
+- A risque : 15 081 clients, 30.90% du CA ;
+- Prometteurs : 7 377 clients, 14.00% du CA ;
+- Standards : 26 402 clients, 11.84% du CA ;
+- VIP : 953 clients, 2.31% du CA ;
+- Perdus : 7 871 clients, 2.30% du CA ;
+- Fideles : 543 clients, 0.40% du CA.
+
+Interpretation :
+Le segment "A risque" est prioritaire : il represente une forte contribution au
+CA mais avec une recence elevee. Ce sont des clients a relancer avant qu'ils ne
+deviennent perdus.
+
+
+6. Controles effectues
+----------------------
+Le rapport reports/customer_segments_report.md verifie que :
+- tous les clients RFM sont conserves ;
+- customer_unique_id reste unique ;
+- les scores R, F et M sont entre 1 et 5 ;
+- tous les clients ont un segment ;
+- tous les segments ont une action recommandee.
+
+
+7. Commande de reproduction
+---------------------------
+Pour regenerer les segments :
+
+source .venv/bin/activate
+python -m src.features
+
+Pour executer le notebook :
+
+source .venv/bin/activate
+jupyter nbconvert --to notebook --execute --inplace notebooks/04_customer_segmentation.ipynb
+
+
+8. Resultat attendu
+-------------------
+Le resultat attendu est atteint : les clients sont segmentes en groupes
+marketing simples, avec une contribution au CA et une action recommandee par
+segment.

@@ -1,0 +1,112 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 7 : SQL AVEC DUCKDB
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 7, pourquoi DuckDB a ete
+utilise, et comment interpreter les KPI generes.
+
+Les fichiers principaux de cette etape sont :
+- sql/kpi_queries.sql
+- src/kpis.py
+- reports/kpi_results.md
+
+
+1. Objectif de l'etape 7
+------------------------
+L'objectif est de montrer que les donnees propres peuvent etre interrogees avec
+du SQL, et pas seulement avec Pandas.
+
+Interpretation :
+Le projet commence a ressembler a une chaine analytique professionnelle :
+les donnees sont nettoyees, modelisees en mart, puis interrogees avec des vues
+et requetes SQL reproductibles.
+
+
+2. Pourquoi DuckDB
+------------------
+DuckDB est utilise car il lit directement les fichiers Parquet sans serveur de
+base de donnees.
+
+Interpretation :
+Pour cette phase du projet, DuckDB est plus simple que PostgreSQL :
+- pas de service a installer ou configurer ;
+- lecture directe de data/marts/main_analytics_table.parquet ;
+- syntaxe SQL adaptee a l'analyse ;
+- execution rapide en local.
+
+PostgreSQL pourra etre ajoute plus tard si le projet doit montrer une logique
+plus entreprise avec chargement en base, schemas, roles et connexions BI.
+
+
+3. Vues SQL creees
+------------------
+Le fichier sql/kpi_queries.sql cree plusieurs vues :
+- mart_sales_order_items : vue directe sur le Parquet analytique ;
+- mart_valid_sales_order_items : lignes de vente hors commandes annulees ;
+- mart_orders : vue dedupliquee au niveau commande ;
+- mart_valid_orders : commandes hors commandes annulees ;
+- kpi_monthly_revenue ;
+- kpi_top_categories ;
+- kpi_late_delivery_rate ;
+- kpi_average_review_score ;
+- kpi_global_summary ;
+- kpi_payment_methods.
+
+Interpretation :
+Les vues mart_* servent de base fiable.
+Les vues kpi_* contiennent les indicateurs directement exploitables pour un
+dashboard ou un rapport business.
+
+
+4. KPI calcules
+---------------
+Les KPI principaux sont :
+- chiffre d'affaires mensuel ;
+- frais de livraison mensuels ;
+- panier moyen ;
+- nombre de commandes ;
+- nombre de clients ;
+- top categories par chiffre d'affaires ;
+- taux de retard mensuel ;
+- delai moyen de livraison ;
+- note moyenne mensuelle ;
+- repartition des moyens de paiement.
+
+Interpretation :
+Les KPI respectent la granularite de la table analytique.
+Pour les montants ligne, on somme item_price et item_freight_value.
+Pour les indicateurs commande, on utilise la vue mart_orders afin d'eviter les
+doublons des commandes multi-produits.
+
+
+5. Resultats generes
+--------------------
+Le script src/kpis.py execute les vues DuckDB et sauvegarde un rapport dans :
+
+reports/kpi_results.md
+
+Quelques resultats globaux :
+- chiffre d'affaires hors commandes annulees : 13 496 408.43 ;
+- frais de livraison : 2 241 259.09 ;
+- commandes : 98 205 ;
+- clients uniques : 94 989 ;
+- panier moyen : 137.43 ;
+- note moyenne : 4.12.
+
+Interpretation :
+Ces chiffres sont maintenant calcules par SQL sur la table analytique, ce qui
+permet de verifier la coherence entre la modelisation et les futurs visuels.
+
+
+6. Commande de reproduction
+---------------------------
+Pour regenerer les KPI :
+
+source .venv/bin/activate
+python -m src.kpis
+
+Prerequis :
+La table data/marts/main_analytics_table.parquet doit deja exister.
+Si elle n'existe pas, lancer d'abord :
+
+python -m src.build_marts

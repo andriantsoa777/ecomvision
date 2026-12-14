@@ -1,0 +1,102 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 9 : EDA BUSINESS
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 9, pourquoi ces choix ont
+ete faits, et comment lire les conclusions business.
+
+Les fichiers principaux de cette etape sont :
+- notebooks/03_sales_analysis.ipynb
+- src/business_eda.py
+- reports/business_eda_insights.md
+- reports/figures/eda_*.png
+
+
+1. Objectif de l'etape 9
+------------------------
+L'objectif est d'explorer les donnees pour trouver des conclusions concretes,
+pas seulement produire des graphiques.
+
+Interpretation :
+Chaque graphique doit repondre a une question business et deboucher sur une
+action possible.
+
+
+2. Methode utilisee
+-------------------
+Pour chaque graphique, le commentaire suit la structure :
+
+Observation -> Interpretation -> Action
+
+Exemple :
+Observation : les commandes augmentent fortement en novembre.
+Interpretation : cela peut indiquer une saisonnalite type Black Friday.
+Action : preparer stock et campagnes avant novembre.
+
+
+3. Analyses realisees
+---------------------
+Les analyses couvertes sont :
+- analyse temporelle : CA mensuel, commandes mensuelles, panier moyen mensuel ;
+- analyse produit : top categories par CA, top produits par volume, categories avec mauvaises notes ;
+- analyse geographique : CA par etat, commandes par ville, zones fortes/faibles ;
+- analyse vendeur : CA par vendeur, taux de retard, note moyenne associee ;
+- analyse logistique : delai reel, retard, relation entre retard et note client.
+
+
+4. Graphiques generes
+---------------------
+Les graphiques sauvegardes sont :
+- reports/figures/eda_temporal_kpis.png
+- reports/figures/eda_top_categories_revenue.png
+- reports/figures/eda_top_products_volume.png
+- reports/figures/eda_low_rated_categories.png
+- reports/figures/eda_revenue_by_state.png
+- reports/figures/eda_top_cities_orders.png
+- reports/figures/eda_top_sellers_revenue.png
+- reports/figures/eda_seller_late_rate_review.png
+- reports/figures/eda_delivery_delay_distribution.png
+- reports/figures/eda_delay_vs_review.png
+
+
+5. Insights prioritaires
+------------------------
+Les principaux insights sont :
+- P1 Saisonnalite : preparer stock, vendeurs et campagnes marketing avant novembre ;
+- P1 Categories fortes : prioriser les categories fortes pour les promotions, le stock et les analyses de marge ;
+- P1 Satisfaction produit : auditer les categories avec mauvaises notes ;
+- P1 Vendeurs : suivre les vendeurs strategiques et securiser leur qualite de service ;
+- P1 Risque vendeur : mettre en place un suivi vendeur avec seuils de retard ;
+- P1 Logistique : suivre le taux de retard chaque mois ;
+- P1 Retard et satisfaction : traiter la logistique comme levier direct de satisfaction client.
+
+
+6. Resultats business importants
+--------------------------------
+Quelques conclusions issues de l'EDA :
+- le meilleur mois complet est 2017-11 avec 1 003 862.14 de CA ;
+- la categorie health_beauty est premiere avec 1 255 695.13 de CA ;
+- les 5 premieres categories representent 39.8% du CA ;
+- Sao Paulo / SP est la ville la plus active avec 15 291 commandes ;
+- les commandes en retard ont une note moyenne de 2.57/5 contre 4.29/5 pour les commandes a l'heure ;
+- la correlation entre retard et note client est negative (-0.27).
+
+
+7. Commande de reproduction
+---------------------------
+Pour regenerer les graphiques et le rapport EDA :
+
+source .venv/bin/activate
+python -m src.business_eda
+
+Pour executer le notebook complet :
+
+source .venv/bin/activate
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_sales_analysis.ipynb
+
+
+8. Resultat attendu
+-------------------
+Le resultat attendu est atteint : les graphiques sont sauvegardes, le notebook
+contient les commentaires Observation -> Interpretation -> Action, et les
+insights business sont priorises.

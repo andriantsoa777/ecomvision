@@ -1,0 +1,111 @@
+ECOMVISION - INTERPRETATION DE L'ETAPE 6 : TABLE ANALYTIQUE PRINCIPALE
+
+Objectif du fichier
+-------------------
+Ce fichier explique ce qui a ete fait pendant l'etape 6, pourquoi ces choix ont
+ete faits, et comment utiliser la table analytique principale.
+
+Les fichiers principaux de cette etape sont :
+- src/build_marts.py
+- data/marts/main_analytics_table.parquet
+- reports/analytics_mart_report.md
+
+
+1. Objectif de l'etape 6
+------------------------
+L'objectif est de transformer les tables nettoyees de data/processed en une
+table analytique unique, directement exploitable pour les KPI, les analyses
+business et le futur dashboard.
+
+Interpretation :
+Au lieu de refaire les jointures dans chaque notebook ou chaque page Streamlit,
+on centralise la logique dans un script reproductible.
+
+
+2. Granularite retenue
+----------------------
+La table principale garde la granularite suivante :
+
+1 ligne = 1 ligne de commande Olist, identifiee par order_id + order_item_id.
+
+Pourquoi :
+Cette granularite permet de calculer correctement le chiffre d'affaires produit
+avec SUM(item_price), car le prix est porte par la table order_items.
+
+Interpretation :
+Une commande avec plusieurs produits apparait donc plusieurs fois. C'est normal.
+Pour compter les commandes, il faut utiliser COUNT(DISTINCT order_id).
+Pour compter les clients, il faut utiliser COUNT(DISTINCT customer_unique_id).
+
+
+3. Jointures realisees
+----------------------
+La table analytique combine :
+- order_items : prix, fret, produit, vendeur, ligne de commande ;
+- orders : statut, dates, delais de livraison ;
+- customers : client unique et localisation client ;
+- products : categorie et caracteristiques produit ;
+- sellers : localisation vendeur ;
+- payments : paiements agreges au niveau commande ;
+- reviews : avis agreges au niveau commande ;
+- geolocation : coordonnees agregees par prefixe postal.
+
+Interpretation :
+Les paiements, avis et geolocalisations ne sont pas joints directement ligne par
+ligne. Ils sont d'abord agreges pour eviter de multiplier artificiellement le
+nombre de lignes.
+
+
+4. Colonnes analytiques principales
+-----------------------------------
+Les colonnes utiles ajoutees sont notamment :
+- order_item_key : cle technique unique de la ligne analytique ;
+- item_price : chiffre d'affaires produit de la ligne ;
+- item_freight_value : frais de livraison de la ligne ;
+- item_total_value : item_price + item_freight_value ;
+- order_product_value : total produit de la commande ;
+- order_freight_value : total fret de la commande ;
+- order_total_item_value : total produit + fret de la commande ;
+- purchase_year, purchase_quarter, purchase_month, purchase_weekday ;
+- is_delivered et is_canceled ;
+- seller_shipping_delay_days et seller_shipped_late ;
+- review_score_avg ;
+- primary_payment_type et payment_types.
+
+Interpretation :
+Les champs item_* sont au niveau ligne de commande.
+Les champs order_*, payment_* et review_* sont au niveau commande et sont donc
+repetees si une commande contient plusieurs lignes produit.
+
+
+5. Controles effectues
+----------------------
+Le rapport reports/analytics_mart_report.md verifie que :
+- la table a le meme nombre de lignes que order_items ;
+- order_item_key est unique ;
+- les commandes, clients, produits et vendeurs sont correctement joints ;
+- les paiements et avis n'ont pas multiplie les lignes ;
+- les montants de ligne sont positifs ou nuls.
+
+Resultat :
+La table contient 112 650 lignes et 66 colonnes.
+La cle order_item_key est unique.
+Le chiffre d'affaires produits total est de 13 591 643.70.
+Les frais de livraison totalisent 2 251 909.54.
+
+
+6. Points de vigilance pour les prochaines analyses
+---------------------------------------------------
+Pour les KPI, il faut respecter la granularite :
+- CA produits : SUM(item_price)
+- frais de livraison : SUM(item_freight_value)
+- commandes : COUNT(DISTINCT order_id)
+- clients : COUNT(DISTINCT customer_unique_id)
+- satisfaction : utiliser review_score_avg avec prudence, car il est repete par
+  ligne produit pour les commandes multi-produits
+- paiements : ne pas sommer payment_total_value directement sur toutes les lignes,
+  car ce montant est repete sur les commandes multi-produits
+
+Interpretation :
+La table est prete pour les analyses business, mais chaque KPI doit etre calcule
+avec le bon niveau de granularite.

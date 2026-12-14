@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcomVision — Diagnostic data d'un e-commerce</title>
+<meta name="description" content="Diagnostic complet d'une marketplace brésilienne (Olist, 100 000 commandes) : ventes, livraison, satisfaction, segments clients RFM.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <nav class="top">
+    <span class="brand"><span class="dot"></span> EcomVision</span>
+    <div class="links">
+      <a href="#ventes">Ventes</a><a href="#livraison">Livraison</a><a href="#produits">Produits</a><a href="#clients">Clients</a><a href="#actions">Actions</a>
+      <a class="gh" href="https://github.com/andriantsoa777/ecomvision">Code ↗</a>
+    </div>
+  </nav>
+  <div class="hero-in">
+    <p class="kicker">Projet data analyst · e-commerce</p>
+    <h1>EcomVision<br><span>Que racontent 100 000 commandes d'une marketplace&nbsp;?</span></h1>
+    <p class="lead">Diagnostic complet d'Olist, une marketplace brésilienne (2016–2018) : où se fait le chiffre d'affaires, pourquoi des clients sont mécontents, et quels clients cibler.</p>
+    <div class="kpis" id="kpis"></div>
+    <a class="cta" href="#livraison">Voir la découverte clé →</a>
+  </div>
+</header>
+
+<main>
+<section class="steps">
+  <h2>Le projet en 5 étapes</h2>
+  <ol>
+    <li><i>1</i><b>9 tables brutes</b><span>Commandes, articles, clients, vendeurs, produits, paiements, avis, géolocalisation.</span></li>
+    <li><i>2</i><b>Nettoyage</b><span>Dates converties, délais calculés, catégories manquantes → <code>unknown</code>, doublons retirés.</span></li>
+    <li><i>3</i><b>Table analytique</b><span>1 ligne par article vendu. Paiements et avis agrégés avant jointure (pas de doublons).</span></li>
+    <li><i>4</i><b>KPI en SQL</b><span>DuckDB sur Parquet, vérifié contre pandas : mêmes chiffres.</span></li>
+    <li><i>5</i><b>Segments RFM</b><span>Récence, fréquence, montant → 7 segments avec une action marketing chacun.</span></li>
+  </ol>
+</section>
+
+<section id="ventes" class="card">
+  <div class="sec-head">
+    <h2>Les ventes mois par mois</h2>
+    <p>De janvier 2017 à août 2018. Passe la souris (ou le doigt) sur la courbe.</p>
+  </div>
+  <div class="legend" id="metric">
+    <button data-m="revenue" class="on">Chiffre d'affaires</button>
+    <button data-m="orders">Commandes</button>
+    <button data-m="late">% livrés en retard</button>
+    <button data-m="review">Note moyenne</button>
+  </div>
+  <div id="line"></div>
+  <p class="tip" id="tip">&nbsp;</p>
+  <p class="insight">Pic en <b>novembre 2017</b> (Black Friday) : 1,0 M R$ et 7&nbsp;421 commandes. Mais regarde le retard : il explose juste après (fév.–mars 2018 : jusqu'à 21 %), et la note chute en même temps.</p>
+</section>
+
+<section id="livraison">
+  <div class="sec-head">
+    <h2>La découverte clé : le retard tue la note</h2>
+    <p>Note moyenne laissée par le client selon l'écart entre la date de livraison promise et la date réelle.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Note moyenne (sur 5)</h3><div id="c_delay"></div>
+      <p class="insight">Livré en avance : <b>4,3/5</b>. Plus d'une semaine de retard : <b>moins de 2/5</b>.</p></div>
+    <div class="card"><h3>Part de mauvaises notes (1 ou 2 étoiles)</h3><div id="c_bad"></div>
+      <p class="insight">Au-delà de 4 jours de retard, <b>2 clients sur 3</b> mettent une mauvaise note. La logistique est le premier levier de satisfaction.</p></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>Où les retards sont-ils les plus fréquents&nbsp;?</h3><p class="tip">États avec au moins 300 commandes, classés par taux de retard.</p><div id="c_states_late"></div></div>
+</section>
+
+<section id="produits">
+  <div class="sec-head">
+    <h2>Produits et régions</h2>
+    <p>Où se fait le chiffre d'affaires (hors frais de port).</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Top 10 catégories</h3><div id="c_cats"></div>
+      <p class="insight">Les 5 premières catégories font <b>40 % du CA</b> : beauté, montres, maison.</p></div>
+    <div class="card"><h3>Top 10 États</h3><div id="c_states"></div>
+      <p class="insight">São Paulo pèse à lui seul <b>38 % du CA</b>.</p></div>
+    <div class="card"><h3>Catégories les moins bien notées</h3><div id="c_low"></div>
+      <p class="insight">Les meubles de bureau ont la pire note (3,49/5) : produits lourds, livraisons longues.</p></div>
+    <div class="card"><h3>Moyens de paiement</h3><div id="c_pay"></div>
+      <p class="insight">3 commandes sur 4 par carte, souvent en plusieurs fois (3,5 mensualités en moyenne).</p></div>
+  </div>
+</section>
+
+<section id="clients" class="card">
+  <div class="sec-head">
+    <h2>Segments clients (RFM)</h2>
+    <p>Chaque client reçoit 3 notes de 1 à 5 : <b>R</b>écence (dernier achat), <b>F</b>réquence (nombre de commandes), <b>M</b>ontant dépensé. Les combinaisons donnent 7 segments.</p>
+  </div>
+  <div class="segbar" id="segbar"></div>
+  <div class="segs" id="segs"></div>
+  <p class="insight">Problème majeur : seuls <b id="repeat"></b> des clients ont commandé plus d'une fois. Le segment « À risque » (16 % des clients) porte <b>31 % du CA</b> : c'est lui qu'il faut réactiver en premier.</p>
+</section>
+
+<section id="actions" class="card">
+  <h2>5 recommandations</h2>
+  <ol class="reco">
+    <li><b>Fiabiliser la livraison</b> — surtout en période de pic et vers le Nord-Est (AL, MA) : c'est le premier facteur de mauvaise note.</li>
+    <li><b>Préparer novembre</b> — stocks, vendeurs et transporteurs avant le Black Friday pour éviter la vague de retards qui suit.</li>
+    <li><b>Réactiver les clients « À risque »</b> — 15&nbsp;000 clients au gros panier qui n'ont pas racheté depuis plus d'un an.</li>
+    <li><b>Créer le 2ᵉ achat</b> — 97 % n'achètent qu'une fois : séquence de bienvenue + recommandation pour les « Nouveaux ».</li>
+    <li><b>Auditer les catégories mal notées</b> — meubles de bureau, linge de maison, déco : fiches produit, fournisseurs, délais.</li>
+  </ol>
+</section>
+
+<section class="stack">
+  <h2>Sous le capot</h2>
+  <div class="chips"><span>Python</span><span>pandas</span><span>DuckDB · SQL</span><span>Parquet</span><span>RFM</span><span>Matplotlib · Plotly</span><span>Streamlit</span><span>Jupyter</span></div>
+  <p>Scripts reproductibles (<code>src/</code>), requêtes SQL, notebooks et rapports d'interprétation sur <a href="https://github.com/andriantsoa777/ecomvision">GitHub</a>. Les chiffres de cette page viennent de la table analytique du projet.</p>
+</section>
+</main>
+<footer>Nirina Andriantsoa · EcomVision · données Olist Brazilian E-Commerce Public Dataset (Kaggle) · montants en réais (R$)</footer>
+<script src="app.js"></script>
+</body>
+</html>
